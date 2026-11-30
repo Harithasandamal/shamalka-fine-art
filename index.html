@@ -158,9 +158,15 @@ footer .brand{gap:16px}
 .rail .fc{flex:0 0 auto;scroll-snap-align:start;user-select:none}
 .rail .fc img{display:block;height:clamp(320px,52vh,500px);width:auto;max-width:none;box-shadow:0 1px 0 var(--line),0 30px 50px -34px rgba(40,25,10,.55);border-radius:2px;transition:transform .8s cubic-bezier(.2,.7,.2,1);-webkit-user-drag:none}
 .rail .fc:hover img{transform:translateY(-4px)}
-.rail-ctl{display:flex;gap:10px;justify-content:flex-end}
-.rail-ctl button{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer;font-size:18px;transition:background .3s,color .3s}
-.rail-ctl button:hover{background:var(--fg);color:var(--bg)}
+.rail-wrap{position:relative;overflow:hidden}
+.rail-btn{position:absolute;top:calc(6px + clamp(320px,52vh,500px)/2);transform:translateY(-50%);z-index:3;width:66px;height:66px;border-radius:50%;border:2px solid var(--bg);background:var(--fg);color:var(--bg);font-size:28px;line-height:1;cursor:pointer;box-shadow:0 12px 30px -8px rgba(25,18,12,.6);transition:transform .25s,box-shadow .25s}
+.rail-btn.prev{left:clamp(10px,2.5vw,40px)}
+.rail-btn.next{right:clamp(10px,2.5vw,40px)}
+.rail-btn:hover{transform:translateY(-50%) scale(1.12)}
+.rail-btn.next::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--fg);animation:railpulse 2.2s ease-out infinite;pointer-events:none}
+@keyframes railpulse{0%{transform:scale(1);opacity:.7}70%,100%{transform:scale(1.55);opacity:0}}
+@media (max-width:600px){.rail-btn{width:50px;height:50px;font-size:21px}}
+@media (prefers-reduced-motion:reduce){.rail-btn.next::after{animation:none;opacity:0}}
 .fc button.open,.gc button.open{all:unset;display:block;cursor:pointer}
 .fc button.open:focus-visible,.gc button.open:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .cap{display:flex;justify-content:space-between;gap:14px;margin-top:14px}
@@ -460,11 +466,14 @@ img{-webkit-user-drag:none;user-drag:none;-webkit-touch-callout:none;-webkit-use
 <section class="band" id="featured">
   <div class="in">
     <div class="sec-head">
-      <div class="rv"><div class="eyebrow">Featured work</div><h2 style="margin-top:16px">Made slowly.<br><em>Meant to stay.</em></h2></div>
-      <div class="rail-ctl rv" style="--d:.1s"><button id="prev" aria-label="Previous works">←</button><button id="next" aria-label="Next works">→</button></div>
+      <div class="rv"><div class="eyebrow">Featured work</div><h2 style="margin-top:16px">Made slowly. <em>Meant to stay.</em></h2></div>
     </div>
   </div>
-  <div class="rail" id="rail" tabindex="0" aria-label="Featured works, scroll sideways"></div>
+  <div class="rail-wrap">
+    <button class="rail-btn prev" id="prev" type="button" aria-label="Previous works">←</button>
+    <div class="rail" id="rail" tabindex="0" aria-label="Featured works, scroll sideways"></div>
+    <button class="rail-btn next" id="next" type="button" aria-label="Next works">→</button>
+  </div>
 </section>
 
 
@@ -500,7 +509,7 @@ img{-webkit-user-drag:none;user-drag:none;-webkit-touch-callout:none;-webkit-use
     <div class="grid" id="grid"></div>
     <div class="more-wrap"><button class="btn ink" id="gmore" type="button" hidden></button><button class="btn" id="gless" type="button" hidden>Show fewer</button></div>
     <p class="empty" id="gempty" hidden>No works match this combination yet. Try another subject or medium.</p>
-    <p class="muted" style="margin-top:8px;max-width:64ch">Pieces marked Available can be inquired about and bought; Sold pieces stay here as part of the portfolio, and portfolio samples show the kind of work that can be commissioned. Prices are in AUD and confirmed on inquiry. Worldwide inquiries are welcome; shipping, packaging and any customs charges are confirmed individually before a sale is agreed.</p>
+    <p class="muted" style="margin-top:8px">Pieces marked Available can be inquired about and bought; Sold pieces stay here as part of the portfolio, and portfolio samples show the kind of work that can be commissioned. Prices are in AUD and confirmed on inquiry. Worldwide inquiries are welcome; shipping, packaging and any customs charges are confirmed individually before a sale is agreed.</p>
   </div>
 </section>
 
@@ -792,8 +801,22 @@ var STLAB={available:'Available',sold:'Sold',sample:'Portfolio sample'};
 W.forEach(function(w){w.id='a'+(w.n<10?'0':'')+w.n;w.tool=w.c==='pencil'?'pencil':'brush';w.status=STAT[w.n][0];w.size=STAT[w.n][1]?SIZES[STAT[w.n][1]]:'';w.l=w.id+'-l.jpg';w.th=w.id+'-t.jpg'});
 function byN(n){return W.filter(function(w){return w.n===n})[0]}
 var GAL=[54,53,52,51,50,49,48,47,46,45,44,43,42,41,40,39,38,37,13,15,2,8,26,14,18,11,30,4,17,12,22,3,32,21,10,5,27,35,1,19,29,9,25,7,34,6,31,20,24,36,16,23,28,33].map(byN);
-var FEAT=GAL.slice();
-var HERO=GAL.slice();
+var HERO=GAL.slice();                 // newest first: the top carousel only
+function shuffle(list){var a=list.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+var FEAT=shuffle(GAL.slice(8));        // random on every visit, without the newest 8
+var MIX=(function(){                   // gallery order: first 12 have every medium and every subject
+  var pool=shuffle(GAL),first=[];
+  function has(key,v){return first.some(function(w){return w[key]===v})}
+  function take(w){first.push(w);pool.splice(pool.indexOf(w),1)}
+  ['c','s'].forEach(function(key){
+    shuffle(GAL).forEach(function(x){
+      if(has(key,x[key]))return;
+      var options=pool.filter(function(w){return w[key]===x[key]});
+      var better=options.filter(function(w){return !has(key==='c'?'s':'c',w[key==='c'?'s':'c'])});
+      if(options.length)take((better.length?better:options)[0])})});
+  while(first.length<12&&pool.length)take(pool[0]);
+  return shuffle(first).concat(pool);
+})();
 function mediumOf(w){return w.c==='pencil'?'Pencil & charcoal':CATS[w.c]}
 
 /* marquee */
@@ -845,7 +868,7 @@ $('#prev').onclick=function(){var max=rail.scrollWidth-rail.clientWidth;if(rail.
 
 /* ---------- gallery ---------- */
 var grid=$('#grid');
-GAL.forEach(function(w,k){
+MIX.forEach(function(w,k){
   var a=document.createElement('article');a.className='gc rv';a.dataset.c=w.c;a.dataset.s=w.s;a.dataset.a=w.status;a.style.setProperty('--d',(k%3)*.08+'s');
   var badge=w.status==='sold'?'<span class="badge sold">Sold</span>':(w.status==='sample'?'<span class="badge">Portfolio</span>':'');
   var line2=w.status==='available'?'Inquire for price':(w.status==='sold'?'No longer available':'Commissions welcome');
@@ -869,7 +892,7 @@ function render(){var match=0,shown=0;
   var more=$('#gmore'),less=$('#gless'),left=match-shown;
   more.hidden=left<=0;more.innerHTML='Show '+Math.min(PAGE,left)+' more works <span class="n">'+left+' left</span>';
   less.hidden=!(left<=0&&match>PAGE);
-  order=GAL.filter(function(w){return (FM==='all'||w.c===FM)&&(FS==='all'||w.s===FS)&&(FA==='all'||w.status===FA)})}
+  order=MIX.filter(function(w){return (FM==='all'||w.c===FM)&&(FS==='all'||w.s===FS)&&(FA==='all'||w.status===FA)})}
 function setFilter(f,sub,av){if(f)FM=f;if(sub)FS=sub;if(av)FA=av;LIM=PAGE;render()}
 $('#gmore').addEventListener('click',function(){var firstNew=$$('.gc:not([hidden])',grid).length;LIM+=PAGE;render();var cards=$$('.gc:not([hidden])',grid);if(cards[firstNew]&&cards[firstNew].querySelector('button'))cards[firstNew].querySelector('button').focus({preventScroll:true})});
 $('#gless').addEventListener('click',function(){LIM=PAGE;render();$('#gallery').scrollIntoView({behavior:reduce?'auto':'smooth'})});
