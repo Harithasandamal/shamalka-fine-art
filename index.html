@@ -836,18 +836,19 @@ var ICON={"instagram": "M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.307
   var b=byN(36),B=$('#duoB');B.src=b.th;B.alt=b.alt})();
 
 /* ---------- forms: delivered to the artist's inbox ---------- */
-var FORM_TO='spshamalka@gmail.com',FORM_URL='https://formsubmit.co/ajax/'+FORM_TO;
+var FORM_T=Date.now(),FORM_TO='spshamalka@gmail.com',FORM_URL='https://formsubmit.co/ajax/'+FORM_TO;
 var sel=$('#a-art');W.filter(function(w){return w.status==='available'}).forEach(function(w){var o=document.createElement('option');o.value=w.n;o.textContent=w.t+' ('+mediumOf(w)+(w.size?', '+w.size.split(' (')[0]:'')+')';sel.appendChild(o)});
 function setMode(m){$$('.seg button').forEach(function(b){b.setAttribute('aria-selected',b.dataset.m===m?'true':'false')});['commission','artwork','general'].forEach(function(k){$('#f-'+k).hidden=k!==m})}
 $$('.seg button').forEach(function(b){b.addEventListener('click',function(){setMode(b.dataset.m)})});
 function val(id){var e=document.getElementById(id);return e?e.value.trim():''}
-function payload(kind,f){var name=val(kind[0]+'-name'),email=val(kind[0]+'-email'),o={name:name,email:email,_replyto:email,_template:'table',_captcha:'false',_honey:''};
+function payload(kind,f){var name=val(kind[0]+'-name'),email=val(kind[0]+'-email'),o={name:name,email:email,_replyto:email,_template:'table',_captcha:'false',_honey:($('input[name=website]',f)||{}).value||''};
   if(kind==='commission'){o._subject='Commission inquiry from '+name;o['Type of artwork']=val('c-type');o['Preferred medium']=val('c-med');o['Subject or description']=val('c-sub');o['Preferred size']=val('c-size');o['Budget (AUD)']=val('c-bud');o['Reference photo link']=val('c-photo');o['Preferred deadline']=val('c-date');o['Additional information']=val('c-more')}
   else if(kind==='artwork'){var w=byN(+val('a-art'));o._subject='Artwork inquiry: '+(w?w.t:'')+' from '+name;o['Artwork']=w?(w.t+' (#'+w.n+', '+mediumOf(w)+(w.size?', '+w.size:'')+')'):'';o['Link']=w?SITE+'#art-'+w.n:'';o['Message']=val('a-msg')}
   else{o._subject='Message from '+name;o['Message']=val('g-msg')}
   o['Sent from']=location.href.split('#')[0];return o}
 $$('form').forEach(function(f){f.addEventListener('submit',function(e){e.preventDefault();var st=$('.status',f),btn=$('button[type=submit]',f),bad=null,kind=f.dataset.kind;
   if(f.dataset.busy)return;
+  if(Date.now()-FORM_T<3000){st.textContent='Please take a moment to complete the form, then send again.';return}
   $$('[required]',f).forEach(function(i){var v=i.value.trim(),ok=i.type==='email'?/^\S+@\S+\.\S+$/.test(v):!!v;i.setAttribute('aria-invalid',ok?'false':'true');if(!ok&&!bad)bad=i});
   var link=$('#c-photo');if(kind==='commission'&&link.value&&!/^https?:\/\//i.test(link.value.trim())){link.setAttribute('aria-invalid','true');bad=bad||link}
   if($('input[name=website]',f).value){st.textContent='Thank you. Your message has been sent.';return}
